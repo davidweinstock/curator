@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Curator</title>
+<link rel="stylesheet" href="popup.css">
+<script src="theme.js"></script>
+</head>
+<body>
+  <header class="top">
+    <img src="../icons/icon48.png" alt="" width="32" height="32">
+    <div class="brand">
+      <h1>Curator</h1>
+      <p>Take control of your feed.</p>
+    </div>
+    <button id="theme" class="theme" type="button"></button>
+    <button id="status" class="status" title="Click to pause or resume">Active</button>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
+    <button role="tab" data-tab="filters">Filters</button>
+    <button role="tab" data-tab="opps">Signals</button>
+  </nav>
+
+  <!-- Overview -->
+  <section id="overview" class="panel">
+    <div class="stats">
+      <div><span class="label">Hidden today</span><b id="hiddenToday">0</b></div>
+      <div><span class="label">Highlighted today</span><b id="hlToday">0</b></div>
+    </div>
+    <h2>Active filters</h2>
+    <ul id="activeList" class="plain"></ul>
+    <div class="h2row"><h2>Signals on this page</h2><span id="oppCount" class="muted"></span></div>
+    <div id="oppCards"></div>
+    <div class="links"><a href="#" id="pauseLink">Pause filtering</a> · <a href="#" data-goto="filters">Manage rules</a></div>
+  </section>
+
+  <!-- Filters -->
+  <section id="filters" class="panel" hidden>
+    <div class="row-inline">
+      <label for="duration">New mutes last</label>
+      <select id="duration">
+        <option value="1">24 hours</option>
+        <option value="7">7 days</option>
+        <option value="30">30 days</option>
+        <option value="always">Always</option>
+      </select>
+    </div>
+    <div id="groups"></div>
+    <h2>Your words</h2>
+    <form id="kwForm" class="add"><input id="kwInput" placeholder="Word, phrase or #hashtag" maxlength="60"><button>Mute</button></form>
+    <div class="chips" id="chips"></div>
+    <h2>Muted people and pages</h2>
+    <form id="muteForm" class="add"><input id="muteInput" placeholder="Name as it appears on posts" maxlength="60"><button>Mute</button></form>
+    <div class="chips" id="muted"></div>
+    <p class="hint">Tip: right-click a post on LinkedIn to mute its author, or select text and right-click to mute those words.</p>
+    <div class="links"><a href="#" id="clearAll">Clear all filters</a></div>
+  </section>
+
+  <!-- Signals -->
+  <section id="opps" class="panel" hidden>
+    <div class="row-inline">
+      <label for="profile">Profile</label>
+      <select id="profile"></select>
+    </div>
+    <div class="profile-actions"><a href="#" id="saveProfile">Save changes</a><a href="#" id="saveAs">Save as new profile</a><a href="#" id="deleteProfile">Delete</a></div>
+    <form id="saveForm" class="add" hidden><input id="profileName" placeholder="Profile name" maxlength="30"><button>Save</button></form>
+    <p id="profileMsg" class="msg"></p>
+
+    <h2>Signal types</h2>
+    <div id="signals"></div>
+    <div id="scopeRow"></div>
+
+    <h2>Your market</h2>
+    <label class="field">Titles you sell to <input id="mTitles" placeholder="CFO, Controller"></label>
+    <label class="field">What you sell <input id="mProducts" placeholder="payroll, Gusto"></label>
+    <label class="field">Problems you solve <input id="mProblems" placeholder="month-end close, payroll errors"></label>
+
+    <h2>Always show</h2>
+    <form id="hlForm" class="add"><input id="hlInput" placeholder="Person, company or word" maxlength="60"><button>Add</button></form>
+    <div class="chips" id="hlChips"></div>
+  </section>
+
+  <footer class="foot">Free. Open source. No account required.<br>Built by <a href="https://www.linkedin.com/in/david-weinstock/" target="_blank" rel="noopener">David Weinstock</a> at <a href="https://advantagetalentadvisors.com/" target="_blank" rel="noopener">Advantage Talent Advisors</a><br>Have an idea to improve Curator? Message David.</footer>
+
+  <script src="../src/filters.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
