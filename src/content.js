@@ -113,7 +113,7 @@
         const post = { ...d.data, author: d.author };
         d.hl = F.highlight(post, settings);
         d.label = d.hl ? null : F.why(post, settings); // highlighted posts are never hidden
-        if (d.hl) newlyHighlighted.add(key);
+        if (d.hl) { newlyHighlighted.add(key); toSave.set(key, savedItem(el, d)); }
       }
       apply(el, key, d);
     }
@@ -122,6 +122,43 @@
 
   // Count posts hidden and highlighted today, for the menu.
   const newlyHighlighted = new Set();
+
+  // Saved signals: every highlighted post, kept 30 days on this computer, so you can find it later.
+  const toSave = new Map();
+  const URN = /urn:li:(activity|ugcPost|share):\d+/;
+  function postUrl(el) {
+    const own = (keyOf(el) || "").match(URN);
+    if (own) return `https://www.linkedin.com/feed/update/${own[0]}/`;
+    for (const a of el.querySelectorAll('a[href*="urn:li:"], a[href*="/posts/"], a[href*="/feed/update/"]')) {
+      if (a.closest(COMMENT_SEL)) continue;
+      const m = decodeURIComponent(a.getAttribute("href")).match(URN);
+      if (m) return `https://www.linkedin.com/feed/update/${m[0]}/`;
+      if (/\/posts\//.test(a.href)) return a.href.split("?")[0];
+    }
+    const any = el.outerHTML.match(URN);
+    if (any) return `https://www.linkedin.com/feed/update/${any[0]}/`;
+    const who = el.querySelector('a[href*="/in/"], a[href*="/company/"]');
+    return who ? who.href.split("?")[0] : "";
+  }
+  function savedItem(el, d) {
+    return { key: keyOf(el), url: postUrl(el), author: d.author || "", why: d.hl,
+      snippet: d.data.text.replace(/\s+/g, " ").trim().slice(0, 280), at: Date.now() };
+  }
+  const SAVE_DAYS = 30, SAVE_MAX = 500;
+  async function flushSaved() {
+    if (!toSave.size) return;
+    const items = [...toSave.values()];
+    toSave.clear();
+    const { fiSaved = [] } = await chrome.storage.local.get("fiSaved");
+    const cutoff = Date.now() - SAVE_DAYS * 864e5;
+    const byKey = new Map(fiSaved.filter((x) => x.at > cutoff).map((x) => [x.key, x]));
+    for (const it of items) {
+      const old = byKey.get(it.key);
+      byKey.set(it.key, old ? { ...it, at: old.at, url: it.url || old.url } : it);
+    }
+    const list = [...byKey.values()].sort((a, b) => b.at - a.at).slice(0, SAVE_MAX);
+    await chrome.storage.local.set({ fiSaved: list });
+  }
   let statsTimer = null;
   function flushStats() {
     if ((!newlyHidden.size && !newlyHighlighted.size) || statsTimer) return;
@@ -136,6 +173,7 @@
       newlyHighlighted.forEach((k) => hl.add(k));
       newlyHidden.clear();
       newlyHighlighted.clear();
+      await flushSaved();
       await chrome.storage.local.set({ fiStats: { day, keys: [...keys].slice(-1000), hl: [...hl].slice(-1000) } });
     }, 1500);
   }
