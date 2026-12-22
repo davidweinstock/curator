@@ -159,3 +159,8 @@ input::placeholder { color: var(--placeholder); }
 .theme { border: 0; background: none; padding: 4px; width: 24px; height: 24px; color: var(--muted); cursor: pointer; border-radius: var(--r); display: inline-flex; }
 .theme:hover { color: var(--text); background: var(--raise); }
 .theme svg { width: 16px; height: 16px; }
+
+/* Saved signals */
+.saved-actions { display: flex; gap: 12px; font-size: 12px; }
+.card .when { float: right; font-size: 11px; color: var(--muted); margin-left: 8px; }
+.confirm { color: #c0392b; }

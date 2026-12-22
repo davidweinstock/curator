@@ -236,6 +236,68 @@ $("saveForm").onsubmit = (e) => {
   msg(existed ? `Updated ${name}.` : `Saved ${name}. Switch between profiles above.`);
 };
 
+/* ---------- Saved signals ---------- */
+const typeOf = (why) => why.split(" \u00b7 ")[0];
+function ago(t) {
+  const m = Math.round((Date.now() - t) / 60000);
+  if (m < 60) return m <= 1 ? "just now" : `${m}m ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h}h ago`;
+  return new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+async function getSaved() { return (await chrome.storage.local.get("fiSaved")).fiSaved || []; }
+async function renderSaved() {
+  const all = await getSaved();
+  const sel = $("savedType");
+  const types = [...new Set(all.map((x) => typeOf(x.why)))].sort();
+  const pick = types.includes(sel.value) ? sel.value : "";
+  sel.replaceChildren(el("option", { value: "", textContent: "All signals" }), ...types.map((t) => el("option", { value: t, textContent: t, selected: t === pick })));
+  const list = pick ? all.filter((x) => typeOf(x.why) === pick) : all;
+  $("savedCount").textContent = list.length ? `${list.length} saved` : "Saved signals";
+  $("exportCsv").style.display = list.length ? "" : "none";
+  $("clearSaved").style.display = all.length ? "" : "none";
+  if (!list.length) {
+    $("savedCards").replaceChildren(el("p", { className: "muted", textContent: "Nothing saved yet. Turn on signal types in Signals, then scroll your feed." }));
+    return;
+  }
+  $("savedCards").replaceChildren(...list.slice(0, 200).map((h) => {
+    const [type, detail] = h.why.split(" \u00b7 ");
+    const card = el("a", { className: "card", href: h.url || "#", target: "_blank", rel: "noopener", title: h.url ? "Open this post" : "No link found for this post" },
+      el("span", { className: "kind" }, el("span", { className: "when", textContent: ago(h.at) }), el("b", { textContent: type }), detail ? ` \u00b7 ${detail}` : ""),
+      el("span", { className: "snip", textContent: h.snippet ? h.snippet.slice(0, 140) + (h.snippet.length > 140 ? "\u2026" : "") : "" }),
+      el("span", { className: "why", textContent: h.author }));
+    if (!h.url) card.onclick = (e) => e.preventDefault();
+    return card;
+  }));
+}
+$("savedType").onchange = renderSaved;
+
+// CSV for a spreadsheet. Cells that start with = + - @ get a leading quote so they open as text.
+const cell = (v) => { let t = String(v ?? ""); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; };
+$("exportCsv").onclick = async (e) => {
+  e.preventDefault();
+  const pick = $("savedType").value;
+  const list = (await getSaved()).filter((x) => !pick || typeOf(x.why) === pick);
+  const rows = [["Saved", "Author", "Signal", "Detail", "Post text", "Link"],
+    ...list.map((h) => { const [type, detail] = h.why.split(" \u00b7 "); return [new Date(h.at).toLocaleString(), h.author, type, detail || "", h.snippet, h.url]; })];
+  const csv = "\ufeff" + rows.map((r) => r.map(cell).join(",")).join("\r\n");
+  const a = el("a", { href: URL.createObjectURL(new Blob([csv], { type: "text/csv" })), download: `curator-signals-${new Date().toISOString().slice(0, 10)}.csv` });
+  document.body.append(a); a.click(); a.remove();
+};
+let clearArmed = null;
+$("clearSaved").onclick = async (e) => {
+  e.preventDefault();
+  const a = $("clearSaved");
+  if (!clearArmed) {
+    a.textContent = "Click again to clear all"; a.classList.add("confirm");
+    clearArmed = setTimeout(() => { clearArmed = null; a.textContent = "Clear"; a.classList.remove("confirm"); }, 4000);
+    return;
+  }
+  clearTimeout(clearArmed); clearArmed = null; a.textContent = "Clear"; a.classList.remove("confirm");
+  await chrome.storage.local.set({ fiSaved: [] });
+  renderSaved();
+};
+
 /* ---------- Start and live updates ---------- */
 async function renderCounts() {
   const { fiStats } = await chrome.storage.local.get("fiStats");
@@ -253,18 +315,19 @@ async function loadAll() {
 let refreshTimer = null;
 function refreshPage() {
   clearTimeout(refreshTimer);
-  refreshTimer = setTimeout(() => { renderCounts(); renderSignalCards(); }, 400);
+  refreshTimer = setTimeout(() => { renderCounts(); renderSignalCards(); renderSaved(); }, 400);
 }
 
 (async () => {
   await loadAll();
   renderCounts();
   renderSignalCards();
+  renderSaved();
 
   if (!docked) return;
   // The side panel stays open, so keep it current as you scroll, switch tabs or add rules.
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === "local" && changes.fiStats) refreshPage();
+    if (area === "local" && (changes.fiStats || changes.fiSaved)) refreshPage();
     if (area === "sync") {
       const typing = document.activeElement && document.activeElement.tagName === "INPUT";
       if (!typing) loadAll();

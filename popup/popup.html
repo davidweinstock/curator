@@ -21,6 +21,7 @@
     <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
     <button role="tab" data-tab="filters">Filters</button>
     <button role="tab" data-tab="opps">Signals</button>
+    <button role="tab" data-tab="saved">Saved</button>
   </nav>
 
   <!-- Overview -->
@@ -80,6 +81,17 @@
     <h2>Always show</h2>
     <form id="hlForm" class="add"><input id="hlInput" placeholder="Person, company or word" maxlength="60"><button>Add</button></form>
     <div class="chips" id="hlChips"></div>
+  </section>
+
+  <!-- Saved signals -->
+  <section id="saved" class="panel" hidden>
+    <div class="row-inline">
+      <label for="savedType">Show</label>
+      <select id="savedType"><option value="">All signals</option></select>
+    </div>
+    <div class="h2row"><h2 id="savedCount">Saved signals</h2><span class="saved-actions"><a href="#" id="exportCsv">Export CSV</a><a href="#" id="clearSaved">Clear</a></span></div>
+    <div id="savedCards"></div>
+    <p class="hint">Every highlighted post is saved here for 30 days, on this computer only. Curator only sees posts that load while you scroll LinkedIn.</p>
   </section>
 
   <footer class="foot">Free. Open source. No account required.<br>Built by <a href="https://www.linkedin.com/in/david-weinstock/" target="_blank" rel="noopener">David Weinstock</a> at <a href="https://advantagetalentadvisors.com/" target="_blank" rel="noopener">Advantage Talent Advisors</a><br>Have an idea to improve Curator? Message David.</footer>
