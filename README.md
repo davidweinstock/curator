@@ -57,6 +57,12 @@ Save your market, signals and Always show list as a profile, then switch between
 
 Profiles sync to any computer where you are signed in to Chrome.
 
+### Saved signals
+
+Every highlighted post is saved in the **Saved** tab for 30 days: who posted it, why it was highlighted, the first lines and a link. Filter by signal type, or click **Export CSV** to open the list in a spreadsheet. Example: pick the Job seeker profile, turn on Growth signals, and every "we're hiring a Recruiter" post you scroll past ends up in one list.
+
+Curator only sees posts that load while you scroll LinkedIn. It does not check your feed in the background.
+
 ## Install (about 2 minutes)
 
 1. Click the green **Code** button on this page, then **Download ZIP**.
@@ -70,7 +76,7 @@ Works in Chrome, Edge, Brave and Arc. For Edge, the page is `edge://extensions`.
 
 ## Privacy
 
-Curator reads the posts on your screen, once each, inside your browser. It has no server, no analytics and no account, and it makes no network requests. Your settings are saved with Chrome's own storage. It asks for three permissions: `storage` for your settings, `contextMenus` for the right-click rules, and `sidePanel` to dock beside the page.
+Curator reads the posts on your screen, once each, inside your browser. It has no server, no analytics and no account, and it makes no network requests. Your settings and saved signals are kept with Chrome's own storage. Saved signals stay on this computer. It asks for three permissions: `storage` for your settings, `contextMenus` for the right-click rules, and `sidePanel` to dock beside the page.
 
 ## When it stops working
 
