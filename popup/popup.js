@@ -25,12 +25,13 @@ function save() {
 const INFO_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 7.2v4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".9" fill="currentColor"/></svg>';
 
 // One switch row, with an "i" button that opens a plain explanation underneath.
+let rowId = 0;
 function switchRow({ name, info, on, onChange, until, off }) {
-  const cb = el("input", { type: "checkbox", checked: on });
+  const cb = el("input", { type: "checkbox", checked: on, id: `sw${++rowId}` });
   cb.onchange = () => onChange(cb.checked);
   const label = el("span", { className: "name" }, name);
   if (until) label.append(el("span", { className: "until" }, until));
-  const row = el("label", { className: "row" + (off ? " off" : "") }, label, el("span", { className: "switch" }, cb, el("span")));
+  const row = el("label", { className: "row" + (off ? " off" : ""), htmlFor: cb.id }, label, el("span", { className: "switch" }, cb, el("span")));
   if (!info) return row;
   const text = el("p", { className: "info-text", textContent: info, hidden: true });
   const btn = el("button", { type: "button", className: "info", title: "What does this do?" });
@@ -238,6 +239,9 @@ $("saveForm").onsubmit = (e) => {
 
 /* ---------- Saved signals ---------- */
 const typeOf = (why) => why.split(" \u00b7 ")[0];
+const HIRING_VIEW = "__hiring";
+const isHiring = (why) => /^Growth \u00b7 hiring /.test(why);
+const inView = (x, pick) => !pick || (pick === HIRING_VIEW ? isHiring(x.why) : typeOf(x.why) === pick);
 function ago(t) {
   const m = Math.round((Date.now() - t) / 60000);
   if (m < 60) return m <= 1 ? "just now" : `${m}m ago`;
@@ -250,9 +254,11 @@ async function renderSaved() {
   const all = await getSaved();
   const sel = $("savedType");
   const types = [...new Set(all.map((x) => typeOf(x.why)))].sort();
-  const pick = types.includes(sel.value) ? sel.value : "";
-  sel.replaceChildren(el("option", { value: "", textContent: "All signals" }), ...types.map((t) => el("option", { value: t, textContent: t, selected: t === pick })));
-  const list = pick ? all.filter((x) => typeOf(x.why) === pick) : all;
+  const pick = types.includes(sel.value) || sel.value === HIRING_VIEW ? sel.value : "";
+  sel.replaceChildren(el("option", { value: "", textContent: "All signals" }),
+    el("option", { value: HIRING_VIEW, textContent: "Hiring posts (jobs)", selected: pick === HIRING_VIEW }),
+    ...types.map((t) => el("option", { value: t, textContent: t, selected: t === pick })));
+  const list = all.filter((x) => inView(x, pick));
   $("savedCount").textContent = list.length ? `${list.length} saved` : "Saved signals";
   $("exportCsv").style.display = list.length ? "" : "none";
   $("clearSaved").style.display = all.length ? "" : "none";
@@ -262,12 +268,19 @@ async function renderSaved() {
   }
   $("savedCards").replaceChildren(...list.slice(0, 200).map((h) => {
     const [type, detail] = h.why.split(" \u00b7 ");
-    const card = el("a", { className: "card", href: h.url || "#", target: "_blank", rel: "noopener", title: h.url ? "Open this post" : "No link found for this post" },
-      el("span", { className: "kind" }, el("span", { className: "when", textContent: ago(h.at) }), el("b", { textContent: type }), detail ? ` \u00b7 ${detail}` : ""),
+    const open = el("a", { className: "open", href: h.url || "#", target: "_blank", rel: "noopener", title: h.url ? "Open this post" : "No link found for this post" },
+      el("span", { className: "kind" }, el("b", { textContent: type }), detail ? ` \u00b7 ${detail}` : ""),
       el("span", { className: "snip", textContent: h.snippet ? h.snippet.slice(0, 140) + (h.snippet.length > 140 ? "\u2026" : "") : "" }),
-      el("span", { className: "why", textContent: h.author }));
-    if (!h.url) card.onclick = (e) => e.preventDefault();
-    return card;
+      el("span", { className: "why", textContent: [h.author, ago(h.at)].filter(Boolean).join(" \u00b7 ") }));
+    if (!h.url) open.onclick = (e) => e.preventDefault();
+    const del = el("button", { type: "button", className: "del", title: "Remove from saved", textContent: "\u00d7" });
+    del.setAttribute("aria-label", "Remove this post from saved");
+    del.onclick = async () => {
+      const left = (await getSaved()).filter((x) => x.key !== h.key);
+      await chrome.storage.local.set({ fiSaved: left });
+      renderSaved();
+    };
+    return el("div", { className: "card saved" }, open, del);
   }));
 }
 $("savedType").onchange = renderSaved;
@@ -277,11 +290,11 @@ const cell = (v) => { let t = String(v ?? ""); if (/^[=+\-@\t\r]/.test(t)) t = "
 $("exportCsv").onclick = async (e) => {
   e.preventDefault();
   const pick = $("savedType").value;
-  const list = (await getSaved()).filter((x) => !pick || typeOf(x.why) === pick);
+  const list = (await getSaved()).filter((x) => inView(x, pick));
   const rows = [["Saved", "Author", "Signal", "Detail", "Post text", "Link"],
     ...list.map((h) => { const [type, detail] = h.why.split(" \u00b7 "); return [new Date(h.at).toLocaleString(), h.author, type, detail || "", h.snippet, h.url]; })];
   const csv = "\ufeff" + rows.map((r) => r.map(cell).join(",")).join("\r\n");
-  const a = el("a", { href: URL.createObjectURL(new Blob([csv], { type: "text/csv" })), download: `curator-signals-${new Date().toISOString().slice(0, 10)}.csv` });
+  const a = el("a", { href: URL.createObjectURL(new Blob([csv], { type: "text/csv" })), download: `curator-${pick === HIRING_VIEW ? "hiring" : "signals"}-${new Date().toISOString().slice(0, 10)}.csv` });
   document.body.append(a); a.click(); a.remove();
 };
 let clearArmed = null;
