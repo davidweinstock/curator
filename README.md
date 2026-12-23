@@ -59,7 +59,7 @@ Profiles sync to any computer where you are signed in to Chrome.
 
 ### Saved signals
 
-Every highlighted post is saved in the **Saved** tab for 30 days: who posted it, why it was highlighted, the first lines and a link. Filter by signal type, or click **Export CSV** to open the list in a spreadsheet. Example: pick the Job seeker profile, turn on Growth signals, and every "we're hiring a Recruiter" post you scroll past ends up in one list.
+Every highlighted post is saved in the **Saved** tab for 30 days: who posted it, why it was highlighted, the first lines and a link. Filter by signal type, or pick **Hiring posts (jobs)** to see only "hiring a [title]" posts. Click × to remove a post you don't want, then **Export CSV** to open what's showing in a spreadsheet. Example: pick the Job seeker profile, turn on Growth signals, and every "we're hiring a Recruiter" post you scroll past ends up in one list.
 
 Curator only sees posts that load while you scroll LinkedIn. It does not check your feed in the background.
 
